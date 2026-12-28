@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\Room;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,7 +21,7 @@ class PaymentController
     {
         $data = $request->validate(['room_id' => ['required', 'exists:rooms,id'], 'amount_paid' => ['required', 'numeric', 'gt:0'], 'payment_date' => ['required', 'date'], 'method' => ['required', 'in:cash,mpesa,bank'], 'period_covered' => ['required', 'date_format:Y-m'], 'notes' => ['nullable', 'string', 'max:1000']]);
         $room = Room::with('currentTenant')->findOrFail($data['room_id']);
-        $payment = $room->payments()->create([...$data, 'tenant_id' => $room->currentTenant?->id]);
+        DB::transaction(fn () => $room->payments()->create([...$data, 'tenant_id' => $room->currentTenant?->id]));
         return redirect()->route('rooms.show', $room)->with('success', 'Payment recorded.');
     }
 
