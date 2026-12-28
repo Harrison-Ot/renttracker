@@ -17,7 +17,7 @@ class DashboardController
             $paid = (float) $room->payments->sum('amount_paid');
             $dueDate = now()->startOfMonth()->addDays($room->due_day - 1);
             $balance = max(0, (float) $room->monthly_rent - $paid);
-            $status = $balance <= 0 ? 'paid' : ($dueDate->isPast() ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid'));
+            $status = $balance <= 0 ? 'paid' : (now()->toDateString() > $dueDate->toDateString() ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid'));
 
             return ['id' => $room->id, 'number' => $room->room_number, 'type' => $room->type, 'rent' => (float) $room->monthly_rent, 'tenant' => $room->currentTenant?->name, 'paid' => $paid, 'balance' => $balance, 'due_date' => $dueDate->toDateString(), 'status' => $status];
         });
