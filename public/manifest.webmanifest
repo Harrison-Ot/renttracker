@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Rentwise Property Manager",
+  "short_name": "Rentwise",
+  "description": "Track rent payments, tenants, and property reports.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f8f4",
+  "theme_color": "#0b5d1e",
+  "icons": [
+    {
+      "src": "/rentwise-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

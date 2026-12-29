@@ -11,3 +11,11 @@ createInertiaApp({
     },
     setup({ el, App, props }) { createRoot(el).render(<App {...props} />); },
 });
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(error => {
+            console.error('Rentwise service worker registration failed.', error);
+        });
+    });
+}
