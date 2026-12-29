@@ -11,7 +11,7 @@ class Room extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['room_number', 'type', 'monthly_rent', 'occupied', 'due_day'];
+    protected $fillable = ['room_number', 'type', 'monthly_rent', 'status', 'occupied', 'due_day'];
 
     protected function casts(): array
     {
@@ -20,7 +20,7 @@ class Room extends Model
 
     public function tenants(): HasMany
     {
-        return $this->hasMany(Tenant::class);
+        return $this->hasMany(Tenant::class)->whereNull('left_at');
     }
 
     public function payments(): HasMany
@@ -40,6 +40,6 @@ class Room extends Model
 
     public function currentTenant(): HasOne
     {
-        return $this->hasOne(Tenant::class)->latestOfMany();
+        return $this->hasOne(Tenant::class)->whereNull('left_at')->latestOfMany();
     }
 }
