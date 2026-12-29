@@ -12,14 +12,14 @@ class DashboardController
     public function __invoke(): Response
     {
         $month = now()->format('Y-m');
-        $rooms = Room::with(['currentTenant', 'payments' => fn ($query) => $query->where('period_covered', $month)])->orderBy('room_number')->get();
+        $rooms = Room::where('status', '!=', 'maintenance')->with(['currentTenant', 'dueDates' => fn ($query) => $query->where('period_covered', $month), 'payments' => fn ($query) => $query->where('period_covered', $month)])->orderBy('room_number')->get();
         $cards = $rooms->map(function (Room $room) {
             $paid = (float) $room->payments->sum('amount_paid');
-            $dueDate = now()->startOfMonth()->addDays($room->due_day - 1);
+            $dueDate = $room->dueDates->first()?->due_date ?? now()->startOfMonth()->addDays($room->due_day - 1)->toDateString();
             $balance = max(0, (float) $room->monthly_rent - $paid);
-            $status = $balance <= 0 ? 'paid' : (now()->toDateString() > $dueDate->toDateString() ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid'));
+            $status = $balance <= 0 ? 'paid' : (now()->toDateString() > $dueDate ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid'));
 
-            return ['id' => $room->id, 'number' => $room->room_number, 'type' => $room->type, 'rent' => (float) $room->monthly_rent, 'tenant' => $room->currentTenant?->name, 'paid' => $paid, 'balance' => $balance, 'due_date' => $dueDate->toDateString(), 'status' => $status];
+            return ['id' => $room->id, 'number' => $room->room_number, 'type' => $room->type, 'rent' => (float) $room->monthly_rent, 'tenant' => $room->currentTenant?->name, 'paid' => $paid, 'balance' => $balance, 'due_date' => $dueDate, 'status' => $status];
         });
         $monthlyRent = (float) $rooms->sum('monthly_rent');
         $trend = collect(range(5, 0))->map(function ($offset) use ($monthlyRent) {
