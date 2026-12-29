@@ -4,7 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Bell, Building2, ChevronRight, CircleHelp,
 import InstallAppButton from '../components/InstallAppButton';
 
 type Room = { id: number; number: number; type: string; rent: number; tenant: string | null; paid: number; balance: number; due_date: string; status: string };
-type Props = { month: string; summary: { expected: number; collected: number; outstanding: number; overdue: number }; rooms: Room[]; trend: { month: string; expected: number; collected: number }[]; auth: { user: { name: string } | null } };
+type Props = { month: string; greeting: string; summary: { expected: number; collected: number; outstanding: number; overdue: number }; rooms: Room[]; trend: { month: string; expected: number; collected: number }[]; auth: { user: { name: string } | null } };
 const money = (amount: number) => `KSh ${new Intl.NumberFormat('en-KE').format(amount)}`;
 
 function Sidebar({ name }: { name: string }) {
@@ -14,13 +14,11 @@ function Sidebar({ name }: { name: string }) {
 function Status({ status }: { status: string }) { return <span className={`status status-${status}`}><i />{status === 'partial' ? 'Partial' : status[0].toUpperCase() + status.slice(1)}</span>; }
 function Metric({ title, value, change, positive, icon, accent }: { title: string; value: string; change: string; positive: boolean; icon: React.ReactNode; accent: string }) { return <article className="metric"><div className="metric-top"><span>{title}</span><span className={`metric-icon ${accent}`}>{icon}</span></div><strong className="metric-value">{value}</strong><div className="metric-foot"><span className={positive ? 'change up' : 'change down'}>{positive ? <ArrowUpRight size={13} /> : <ArrowDownLeft size={13} />} {change}</span><span>vs last month</span></div></article>; }
 
-export default function Dashboard({ month, summary, rooms, trend, auth }: Props) {
+export default function Dashboard({ month, greeting, summary, rooms, trend, auth }: Props) {
     const paid = rooms.filter(room => room.status === 'paid').length;
     const partial = rooms.filter(room => room.status === 'partial').length;
     const overdue = rooms.filter(room => room.status === 'overdue').length;
     const name = auth.user?.name ?? 'James Odhiambo';
-    const hour = Number(new Intl.DateTimeFormat('en-KE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Nairobi' }).format(new Date()));
-    const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
     return <><Head title="Overview" /><div className="app-shell"><Sidebar name={name} /><main className="main"><header className="topbar"><div className="crumb"><span>Workspace</span><ChevronRight size={14} /><strong>Overview</strong></div><div className="top-actions"><div className="search"><Search size={16} /><input placeholder="Search anything..." /></div><button className="icon-button" aria-label="Notifications"><Bell size={18} /></button><div className="top-avatar">{name.split(' ').map(part => part[0]).join('').slice(0, 2)}</div></div></header><div className="content"><div className="welcome-row"><div><div className="eyebrow"><Sparkles size={13} /> PROPERTY OVERVIEW</div><h1>{greeting}, {name.split(' ')[0]} <span>✳</span></h1><p>Here’s what’s happening with your property today.</p></div><div className="welcome-actions"><Link href={`/reports/monthly/export?period=${new Date().toISOString().slice(0, 7)}`} className="button button-light"><Download size={15} /> Export report</Link><Link href="/payments/create" className="button button-primary"><Plus size={16} /> Record payment</Link></div></div>
         <section className="metric-grid"><Metric title="Expected rent" value={money(summary.expected)} change="This month" positive icon={<Wallet size={17} />} accent="lime" /><Metric title="Collected this month" value={money(summary.collected)} change={`${paid} rooms paid`} positive icon={<ArrowDownLeft size={17} />} accent="green" /><Metric title="Outstanding balance" value={money(summary.outstanding)} change={`${partial} partial`} positive={!summary.outstanding} icon={<CreditCard size={17} />} accent="peach" /><Metric title="Overdue rooms" value={`${summary.overdue} rooms`} change={summary.overdue ? 'Needs attention' : 'All clear'} positive={!summary.overdue} icon={<Bell size={17} />} accent="lavender" /></section>

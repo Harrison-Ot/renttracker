@@ -44,4 +44,13 @@ class DashboardControllerTest extends TestCase
         $this->assertDatabaseHas('rooms', ['room_number' => 3, 'type' => 'bedsitter', 'monthly_rent' => 6000]);
         $this->assertDatabaseHas('rooms', ['room_number' => 8, 'type' => 'bedsitter', 'monthly_rent' => 5500]);
     }
+
+    public function test_dashboard_greeting_uses_nairobi_local_time(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 29)->setTime(16, 39));
+
+        $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard')
+            ->where('greeting', 'Good evening'));
+    }
 }

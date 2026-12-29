@@ -30,6 +30,9 @@ class DashboardController
             return ['month' => $date->format('M'), 'expected' => $expected, 'collected' => $collected];
         });
 
-        return Inertia::render('Dashboard', ['month' => now()->format('F Y'), 'summary' => ['expected' => $monthlyRent, 'collected' => (float) $cards->sum('paid'), 'outstanding' => (float) $cards->sum('balance'), 'overdue' => $cards->where('status', 'overdue')->count()], 'rooms' => $cards, 'trend' => $trend]);
+        $hour = now('Africa/Nairobi')->hour;
+        $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+
+        return Inertia::render('Dashboard', ['month' => now()->format('F Y'), 'greeting' => $greeting, 'summary' => ['expected' => $monthlyRent, 'collected' => (float) $cards->sum('paid'), 'outstanding' => (float) $cards->sum('balance'), 'overdue' => $cards->where('status', 'overdue')->count()], 'rooms' => $cards, 'trend' => $trend]);
     }
 }
