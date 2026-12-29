@@ -21,6 +21,7 @@ class RoomFactory extends Factory
             'room_number' => fake()->unique()->numberBetween(1, 99),
             'type' => 'bedsitter',
             'monthly_rent' => 6000,
+            'status' => 'occupied',
             'occupied' => false,
             'due_day' => 5,
         ];
