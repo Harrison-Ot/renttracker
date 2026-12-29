@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Payment;
 use App\Models\Room;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class ReportControllerTest extends TestCase
         Payment::factory()->for($paid)->create(['amount_paid' => 8500, 'period_covered' => '2026-12']);
         Payment::factory()->for($partial)->create(['amount_paid' => 3000, 'period_covered' => '2026-12']);
 
-        $this->get('/reports/monthly?period=2026-12')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs(User::factory()->create())->get('/reports/monthly?period=2026-12')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('MonthlyReport')
             ->where('summary.expected', 23000)
             ->where('summary.collected', 11500)
@@ -34,7 +35,7 @@ class ReportControllerTest extends TestCase
 
     public function test_monthly_report_rejects_an_invalid_period(): void
     {
-        $this->get('/reports/monthly?period=2026-13')->assertUnprocessable();
+        $this->actingAs(User::factory()->create())->get('/reports/monthly?period=2026-13')->assertUnprocessable();
     }
 
     public function test_future_month_is_unpaid_and_not_overdue_before_its_due_date(): void
@@ -42,7 +43,7 @@ class ReportControllerTest extends TestCase
         $this->travelTo(now()->setDate(2026, 12, 10)->startOfDay());
         Room::factory()->create(['room_number' => 1, 'monthly_rent' => 8500]);
 
-        $this->get('/reports/monthly?period=2027-01')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs(User::factory()->create())->get('/reports/monthly?period=2027-01')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('MonthlyReport')
             ->where('rooms.0.status', 'unpaid')
             ->where('summary.overdue', 0));
@@ -52,7 +53,7 @@ class ReportControllerTest extends TestCase
     {
         Room::factory()->create(['room_number' => 1, 'monthly_rent' => 8500]);
 
-        $response = $this->get('/reports/monthly/export?period=2026-12');
+        $response = $this->actingAs(User::factory()->create())->get('/reports/monthly/export?period=2026-12');
 
         $response->assertOk();
         $response->assertDownload('rent-report-2026-12.csv');

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\DueDate;
 use App\Models\Room;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -19,7 +20,7 @@ class RoomControllerTest extends TestCase
         $room->payments()->create(['amount_paid' => 3000, 'payment_date' => '2026-12-08', 'method' => 'mpesa', 'period_covered' => '2026-12']);
         DueDate::factory()->for($room)->create(['period_covered' => '2026-12', 'due_date' => '2026-12-15']);
 
-        $this->get("/rooms/{$room->id}")
+        $this->actingAs(User::factory()->create())->get("/rooms/{$room->id}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('RoomShow')
@@ -34,7 +35,7 @@ class RoomControllerTest extends TestCase
     {
         $room = Room::factory()->create();
 
-        $response = $this->patch("/rooms/{$room->id}/due-date", [
+        $response = $this->actingAs(User::factory()->create())->patch("/rooms/{$room->id}/due-date", [
             'period_covered' => '2026-12',
             'due_date' => '2026-12-19',
         ]);
@@ -47,7 +48,7 @@ class RoomControllerTest extends TestCase
     {
         $room = Room::factory()->create();
 
-        $response = $this->from("/rooms/{$room->id}")->patch("/rooms/{$room->id}/due-date", [
+        $response = $this->actingAs(User::factory()->create())->from("/rooms/{$room->id}")->patch("/rooms/{$room->id}/due-date", [
             'period_covered' => '2026-12',
             'due_date' => '2027-01-05',
         ]);

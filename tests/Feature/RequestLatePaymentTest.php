@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\LatePaymentRequest;
 use App\Models\Room;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,6 +15,7 @@ class RequestLatePaymentTest extends TestCase
 
     public function test_overdue_unpaid_room_creates_a_dated_reminder(): void
     {
+        $this->actingAs(User::factory()->create());
         $this->travelTo(now()->setDate(2026, 12, 10)->setTime(10, 0));
         $room = Room::factory()->create(['monthly_rent' => 8500, 'due_day' => 5]);
         $tenant = Tenant::factory()->for($room)->create(['name' => 'Amina Wanjiku']);
@@ -30,6 +32,7 @@ class RequestLatePaymentTest extends TestCase
 
     public function test_room_that_is_not_overdue_cannot_create_a_reminder(): void
     {
+        $this->actingAs(User::factory()->create());
         $this->travelTo(now()->setDate(2026, 12, 3)->startOfDay());
         $room = Room::factory()->create(['due_day' => 5]);
 
@@ -40,6 +43,7 @@ class RequestLatePaymentTest extends TestCase
 
     public function test_duplicate_pending_reminder_is_not_created_twice_on_one_day(): void
     {
+        $this->actingAs(User::factory()->create());
         $this->travelTo(now()->setDate(2026, 12, 10)->setTime(10, 0));
         $room = Room::factory()->create(['due_day' => 5]);
         LatePaymentRequest::factory()->for($room)->create(['sent_at' => now()->startOfDay(), 'status' => 'pending']);
