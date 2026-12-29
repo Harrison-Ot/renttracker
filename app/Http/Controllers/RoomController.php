@@ -17,10 +17,9 @@ class RoomController
         $paid = (float) $room->payments->where('period_covered', $month)->sum('amount_paid');
         $due = $room->dueDates()->where('period_covered', $month)->value('due_date')
             ?? now()->startOfMonth()->addDays($room->due_day - 1)->toDateString();
-        $currentRentPeriod = now()->format('Y-m') >= $month;
         $status = $paid >= (float) $room->monthly_rent
             ? 'paid'
-            : ($currentRentPeriod && now()->toDateString() > $due ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid'));
+            : (now()->toDateString() > $due ? 'overdue' : ($paid > 0 ? 'partial' : 'unpaid'));
         $balanceHistory = collect(range(5, 0))->map(function (int $offset) use ($room): array {
             $date = now()->startOfMonth()->subMonths($offset);
             $period = $date->format('Y-m');

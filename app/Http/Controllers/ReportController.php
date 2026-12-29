@@ -54,14 +54,14 @@ class ReportController extends Controller
      */
     private function reportFor(string $period): array
     {
-        $rooms = Room::with(['currentTenant', 'payments' => fn ($query) => $query->where('period_covered', $period)])
+        $rooms = Room::where('status', '!=', 'maintenance')->with(['currentTenant', 'dueDates' => fn ($query) => $query->where('period_covered', $period), 'payments' => fn ($query) => $query->where('period_covered', $period)])
             ->orderBy('room_number')
             ->get();
 
         $periodDate = now()->parse($period.'-01');
         $rows = $rooms->map(function (Room $room) use ($period, $periodDate): array {
             $collected = (float) $room->payments->sum('amount_paid');
-            $dueDate = $room->dueDates()->where('period_covered', $period)->value('due_date')
+            $dueDate = $room->dueDates->first()?->due_date?->toDateString()
                 ?? $periodDate->copy()->addDays($room->due_day - 1)->toDateString();
             $status = match (true) {
                 $collected >= (float) $room->monthly_rent => 'paid',
