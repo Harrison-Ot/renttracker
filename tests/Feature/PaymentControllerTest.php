@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Payment;
 use App\Models\Room;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,7 +19,7 @@ class PaymentControllerTest extends TestCase
         $room = Room::factory()->create(['monthly_rent' => 8500]);
         $tenant = Tenant::factory()->for($room)->create(['name' => 'Amina Wanjiku']);
 
-        $response = $this->post('/payments', [
+        $response = $this->actingAs(User::factory()->create())->post('/payments', [
             'room_id' => $room->id,
             'amount_paid' => 3000,
             'payment_date' => '2026-12-08',
@@ -43,7 +44,7 @@ class PaymentControllerTest extends TestCase
     {
         $room = Room::factory()->create();
 
-        $response = $this->from('/payments/create')->post('/payments', [
+        $response = $this->actingAs(User::factory()->create())->from('/payments/create')->post('/payments', [
             'room_id' => $room->id,
             'amount_paid' => 0,
             'payment_date' => '2026-12-08',
@@ -60,7 +61,7 @@ class PaymentControllerTest extends TestCase
         $room = Room::factory()->create();
         $payment = Payment::factory()->for($room)->create(['amount_paid' => 1000]);
 
-        $response = $this->patch("/payments/{$payment->id}", [
+        $response = $this->actingAs(User::factory()->create())->patch("/payments/{$payment->id}", [
             'amount_paid' => 1500,
             'payment_date' => '2026-12-09',
             'method' => 'bank',
@@ -71,7 +72,7 @@ class PaymentControllerTest extends TestCase
         $response->assertRedirectToRoute('rooms.show', $room);
         $this->assertDatabaseHas('payments', ['id' => $payment->id, 'amount_paid' => 1500, 'method' => 'bank', 'notes' => 'Corrected receipt']);
 
-        $this->delete("/payments/{$payment->id}")->assertRedirectToRoute('rooms.show', $room);
+        $this->actingAs(User::factory()->create())->delete("/payments/{$payment->id}")->assertRedirectToRoute('rooms.show', $room);
         $this->assertDatabaseMissing('payments', ['id' => $payment->id]);
     }
 }
