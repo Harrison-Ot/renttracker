@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Room;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,7 +16,7 @@ class TenantControllerTest extends TestCase
     {
         $room = Room::factory()->create();
 
-        $response = $this->post('/tenants', [
+        $response = $this->actingAs(User::factory()->create())->post('/tenants', [
             'room_id' => $room->id,
             'name' => 'Amina Wanjiku',
             'phone' => '+254700123456',
@@ -33,7 +34,7 @@ class TenantControllerTest extends TestCase
         $room = Room::factory()->create();
         Tenant::factory()->for($room)->create();
 
-        $response = $this->from('/tenants')->post('/tenants', ['room_id' => $room->id, 'name' => 'Second Tenant']);
+        $response = $this->actingAs(User::factory()->create())->from('/tenants')->post('/tenants', ['room_id' => $room->id, 'name' => 'Second Tenant']);
 
         $response->assertSessionHasErrors(['room_id' => 'This room already has a tenant. Move the current tenant out first.']);
         $this->assertDatabaseCount('tenants', 1);
@@ -45,7 +46,7 @@ class TenantControllerTest extends TestCase
         $secondRoom = Room::factory()->create();
         $tenant = Tenant::factory()->for($firstRoom)->create(['name' => 'Amina Wanjiku']);
 
-        $response = $this->patch("/tenants/{$tenant->id}", [
+        $response = $this->actingAs(User::factory()->create())->patch("/tenants/{$tenant->id}", [
             'room_id' => $secondRoom->id,
             'name' => 'Amina Wanjiku',
             'phone' => '0700000000',
@@ -58,8 +59,9 @@ class TenantControllerTest extends TestCase
         $this->assertDatabaseHas('rooms', ['id' => $secondRoom->id, 'occupied' => true]);
         $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'room_id' => $secondRoom->id]);
 
-        $this->delete("/tenants/{$tenant->id}")->assertRedirect();
-        $this->assertDatabaseMissing('tenants', ['id' => $tenant->id]);
+        $this->actingAs(User::factory()->create())->delete("/tenants/{$tenant->id}")->assertRedirect();
+        $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'room_id' => null]);
+        $this->assertNotNull($tenant->fresh()->left_at);
         $this->assertDatabaseHas('rooms', ['id' => $secondRoom->id, 'occupied' => false]);
     }
 }
