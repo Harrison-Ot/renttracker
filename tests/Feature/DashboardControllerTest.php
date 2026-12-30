@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Room;
 use App\Models\User;
@@ -22,12 +23,15 @@ class DashboardControllerTest extends TestCase
         Room::factory()->create(['room_number' => 4, 'monthly_rent' => 6000, 'due_day' => 15]);
         Payment::factory()->for($paidRoom)->create(['amount_paid' => 8500, 'period_covered' => '2026-12']);
         Payment::factory()->for($partialRoom)->create(['amount_paid' => 3000, 'period_covered' => '2026-12']);
+        Expense::factory()->create(['amount' => 1250, 'expense_date' => '2026-12-09']);
 
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard')
             ->where('summary.expected', 29000)
             ->where('summary.collected', 11500)
             ->where('summary.outstanding', 17500)
+            ->where('summary.expenses', 1250)
+            ->where('summary.net', 10250)
             ->where('summary.overdue', 1)
             ->where('rooms.0.status', 'paid')
             ->where('rooms.1.status', 'partial')
