@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Expense;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -45,12 +46,14 @@ class ReportController extends Controller
 
             fputcsv($output, []);
             fputcsv($output, ['Total', '', $report['summary']['expected'], $report['summary']['collected'], $report['summary']['outstanding']]);
+            fputcsv($output, ['Expenses (KSh)', $report['summary']['expenses']]);
+            fputcsv($output, ['Net after expenses (KSh)', $report['summary']['net']]);
             fclose($output);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
-     * @return array{summary: array{expected: float, collected: float, outstanding: float, paid: int, partial: int, overdue: int}, rooms: Collection<int, array<string, mixed>>}
+     * @return array{summary: array{expected: float, collected: float, outstanding: float, expenses: float, net: float, paid: int, partial: int, overdue: int}, rooms: Collection<int, array<string, mixed>>}
      */
     private function reportFor(string $period): array
     {
@@ -82,12 +85,16 @@ class ReportController extends Controller
                 'status' => $status,
             ];
         });
+        $expenses = (float) Expense::whereBetween('expense_date', [$periodDate->copy()->startOfMonth()->toDateString(), $periodDate->copy()->endOfMonth()->toDateString()])->sum('amount');
+        $collected = (float) $rows->sum('collected');
 
         return [
             'summary' => [
                 'expected' => (float) $rows->sum('expected'),
-                'collected' => (float) $rows->sum('collected'),
+                'collected' => $collected,
                 'outstanding' => (float) $rows->sum('balance'),
+                'expenses' => $expenses,
+                'net' => $collected - $expenses,
                 'paid' => $rows->where('status', 'paid')->count(),
                 'partial' => $rows->where('status', 'partial')->count(),
                 'overdue' => $rows->where('status', 'overdue')->count(),

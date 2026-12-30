@@ -6,8 +6,10 @@ use App\Models\Room;
 use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,10 +31,23 @@ class TenantController extends Controller
             'id_number' => ['required', 'string', 'max:32', Rule::unique('tenants', 'id_number')],
             'phone' => ['nullable', 'string', 'max:40'],
             'move_in_date' => ['nullable', 'date'],
+            'deposit_amount' => ['required', 'numeric', 'gt:0'],
+            'deposit_paid_at' => ['required', 'date'],
+            'deposit_method' => ['required', Rule::in(['cash', 'mpesa', 'bank'])],
         ], ['room_id.unique' => 'This room already has a tenant. Move the current tenant out first.']);
 
-        DB::transaction(fn (): Tenant => Tenant::create($data));
-        Room::findOrFail($data['room_id'])->update(['occupied' => true]);
+        $room = Room::findOrFail($data['room_id']);
+        if (round((float) $data['deposit_amount'], 2) !== round((float) $room->monthly_rent, 2)) {
+            throw ValidationException::withMessages(['deposit_amount' => 'The deposit must equal one full month of rent for this room.']);
+        }
+        if (isset($data['move_in_date']) && Carbon::parse($data['deposit_paid_at'])->gt(Carbon::parse($data['move_in_date']))) {
+            throw ValidationException::withMessages(['deposit_paid_at' => 'The deposit must be paid on or before the tenant’s move-in date.']);
+        }
+
+        DB::transaction(function () use ($data, $room): void {
+            Tenant::create($data);
+            $room->update(['occupied' => true]);
+        });
 
         return back()->with('success', 'Tenant added and assigned to the room.');
     }

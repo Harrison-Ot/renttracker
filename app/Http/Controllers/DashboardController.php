@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Room;
 use Inertia\Inertia;
@@ -29,10 +30,13 @@ class DashboardController
 
             return ['month' => $date->format('M'), 'expected' => $expected, 'collected' => $collected];
         });
+        $monthStart = now()->startOfMonth()->toDateString();
+        $monthEnd = now()->endOfMonth()->toDateString();
+        $expenses = (float) Expense::whereBetween('expense_date', [$monthStart, $monthEnd])->sum('amount');
+        $collected = (float) $cards->sum('paid');
+        $greetingHour = now('Africa/Nairobi')->hour;
+        $greeting = $greetingHour < 12 ? 'Good morning' : ($greetingHour < 17 ? 'Good afternoon' : 'Good evening');
 
-        $hour = now('Africa/Nairobi')->hour;
-        $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
-
-        return Inertia::render('Dashboard', ['month' => now()->format('F Y'), 'greeting' => $greeting, 'summary' => ['expected' => $monthlyRent, 'collected' => (float) $cards->sum('paid'), 'outstanding' => (float) $cards->sum('balance'), 'overdue' => $cards->where('status', 'overdue')->count()], 'rooms' => $cards, 'trend' => $trend]);
+        return Inertia::render('Dashboard', ['month' => now()->format('F Y'), 'greeting' => $greeting, 'summary' => ['expected' => $monthlyRent, 'collected' => $collected, 'outstanding' => (float) $cards->sum('balance'), 'expenses' => $expenses, 'net' => $collected - $expenses, 'overdue' => $cards->where('status', 'overdue')->count()], 'rooms' => $cards, 'trend' => $trend]);
     }
 }

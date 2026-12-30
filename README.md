@@ -8,7 +8,8 @@ The application is built with Laravel, Inertia, React, TypeScript, and Tailwind 
 
 - **Dashboard:** portfolio rent totals, collection trend, payment status, overdue rooms, and links to individual room reports.
 - **Properties:** edit room type, monthly rent, and room status. A room cannot be marked occupied without an assigned tenant or vacant while a tenant is assigned.
-- **Tenants:** add tenants with a required, unique ID number, assign or move them between rooms, and mark them as moved out. Phone number is optional. Former tenant records are retained for payment history.
+- **Tenants:** add tenants with a required, unique ID number and an upfront security deposit equal to one month of the selected room’s rent. Record deposit date and payment method; the deposit date must be on or before move-in. Phone number is optional. Former tenant records are retained for payment history.
+- **Expenses:** record monthly property costs by category, amount, date, description, and payment method. Expenses can be corrected or removed and appear in dashboard totals, monthly reports, and CSV exports.
 - **Payments:** record historical or current payments by room, amount, date, payment method, and rent period. Existing payments can be corrected or removed.
 - **Room reports:** see a room’s current balance, payment history, and six-month collection history; change its due date for a selected month; log a late-payment reminder when rent is overdue.
 - **Monthly reports:** choose a reporting month, review room-by-room totals and status, and export a CSV.
@@ -73,6 +74,9 @@ erDiagram
         string name
         string id_number UK
         date move_in_date
+        decimal deposit_amount
+        date deposit_paid_at
+        string deposit_method
         datetime left_at
     }
     PAYMENTS {
@@ -102,6 +106,14 @@ erDiagram
         string key UK
         text value
     }
+    EXPENSES {
+        bigint id PK
+        string category
+        string description
+        decimal amount
+        date expense_date
+        string payment_method
+    }
 
     ROOMS ||--o{ TENANTS : has_current_or_former
     ROOMS ||--o{ PAYMENTS : receives
@@ -121,6 +133,7 @@ erDiagram
 | Dashboard | `DashboardController` | `Pages/Dashboard.tsx` |
 | Properties | `PropertyController` | `Pages/Properties.tsx` |
 | Tenants | `TenantController` | `Pages/Tenants.tsx` |
+| Expenses | `ExpenseController` | `Pages/Expenses.tsx` |
 | Payments | `PaymentController` | `Pages/PaymentCreate.tsx` |
 | Room report, due date, reminder | `RoomController` | `Pages/RoomShow.tsx` |
 | Monthly report and CSV | `ReportController` | `Pages/MonthlyReport.tsx` |
