@@ -26,8 +26,8 @@ class TenantController extends Controller
         $data = $request->validate([
             'room_id' => ['required', 'exists:rooms,id', Rule::unique('tenants', 'room_id')->whereNull('left_at')],
             'name' => ['required', 'string', 'max:255'],
+            'id_number' => ['required', 'string', 'max:32', Rule::unique('tenants', 'id_number')],
             'phone' => ['nullable', 'string', 'max:40'],
-            'email' => ['nullable', 'email', 'max:255'],
             'move_in_date' => ['nullable', 'date'],
         ], ['room_id.unique' => 'This room already has a tenant. Move the current tenant out first.']);
 
@@ -42,8 +42,8 @@ class TenantController extends Controller
         $data = $request->validate([
             'room_id' => ['required', 'exists:rooms,id', Rule::unique('tenants', 'room_id')->whereNull('left_at')->ignore($tenant->id)],
             'name' => ['required', 'string', 'max:255'],
+            'id_number' => ['required', 'string', 'max:32', Rule::unique('tenants', 'id_number')->ignore($tenant->id)],
             'phone' => ['nullable', 'string', 'max:40'],
-            'email' => ['nullable', 'email', 'max:255'],
             'move_in_date' => ['nullable', 'date'],
         ], ['room_id.unique' => 'This room already has a tenant.']);
 

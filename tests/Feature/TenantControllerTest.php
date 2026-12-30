@@ -19,13 +19,13 @@ class TenantControllerTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->post('/tenants', [
             'room_id' => $room->id,
             'name' => 'Amina Wanjiku',
+            'id_number' => '12345678',
             'phone' => '+254700123456',
-            'email' => 'amina@example.test',
             'move_in_date' => '2026-11-01',
         ]);
 
         $response->assertRedirect();
-        $this->assertDatabaseHas('tenants', ['room_id' => $room->id, 'name' => 'Amina Wanjiku']);
+        $this->assertDatabaseHas('tenants', ['room_id' => $room->id, 'name' => 'Amina Wanjiku', 'id_number' => '12345678']);
         $this->assertDatabaseHas('rooms', ['id' => $room->id, 'occupied' => true]);
     }
 
@@ -49,8 +49,8 @@ class TenantControllerTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->patch("/tenants/{$tenant->id}", [
             'room_id' => $secondRoom->id,
             'name' => 'Amina Wanjiku',
+            'id_number' => $tenant->id_number,
             'phone' => '0700000000',
-            'email' => '',
             'move_in_date' => '2026-12-01',
         ]);
 
@@ -63,5 +63,32 @@ class TenantControllerTest extends TestCase
         $this->assertDatabaseHas('tenants', ['id' => $tenant->id, 'room_id' => null]);
         $this->assertNotNull($tenant->fresh()->left_at);
         $this->assertDatabaseHas('rooms', ['id' => $secondRoom->id, 'occupied' => false]);
+    }
+
+    public function test_tenant_id_number_is_required(): void
+    {
+        $room = Room::factory()->create();
+
+        $this->actingAs(User::factory()->create())->from('/tenants')->post('/tenants', [
+            'room_id' => $room->id,
+            'name' => 'Amina Wanjiku',
+        ])->assertSessionHasErrors('id_number');
+
+        $this->assertDatabaseCount('tenants', 0);
+    }
+
+    public function test_duplicate_tenant_id_number_is_rejected(): void
+    {
+        $occupiedRoom = Room::factory()->create();
+        Tenant::factory()->for($occupiedRoom)->create(['id_number' => '12345678']);
+        $availableRoom = Room::factory()->create();
+
+        $this->actingAs(User::factory()->create())->from('/tenants')->post('/tenants', [
+            'room_id' => $availableRoom->id,
+            'name' => 'Another Tenant',
+            'id_number' => '12345678',
+        ])->assertSessionHasErrors('id_number');
+
+        $this->assertDatabaseCount('tenants', 1);
     }
 }

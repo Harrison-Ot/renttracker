@@ -21,8 +21,8 @@ class TenantFactory extends Factory
         return [
             'room_id' => Room::factory(),
             'name' => fake()->name(),
+            'id_number' => fake()->unique()->numerify('########'),
             'phone' => fake()->phoneNumber(),
-            'email' => fake()->safeEmail(),
             'move_in_date' => fake()->date(),
         ];
     }

@@ -11,7 +11,7 @@ class Tenant extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['room_id', 'name', 'phone', 'email', 'move_in_date', 'left_at'];
+    protected $fillable = ['room_id', 'name', 'id_number', 'phone', 'email', 'move_in_date', 'left_at'];
 
     protected function casts(): array
     {

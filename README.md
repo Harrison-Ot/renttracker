@@ -8,7 +8,7 @@ The application is built with Laravel, Inertia, React, TypeScript, and Tailwind 
 
 - **Dashboard:** portfolio rent totals, collection trend, payment status, overdue rooms, and links to individual room reports.
 - **Properties:** edit room type, monthly rent, and room status. A room cannot be marked occupied without an assigned tenant or vacant while a tenant is assigned.
-- **Tenants:** add tenants, assign or move them between rooms, and mark them as moved out. Former tenant records are retained for payment history.
+- **Tenants:** add tenants with a required, unique ID number, assign or move them between rooms, and mark them as moved out. Phone number is optional. Former tenant records are retained for payment history.
 - **Payments:** record historical or current payments by room, amount, date, payment method, and rent period. Existing payments can be corrected or removed.
 - **Room reports:** see a room’s current balance, payment history, and six-month collection history; change its due date for a selected month; log a late-payment reminder when rent is overdue.
 - **Monthly reports:** choose a reporting month, review room-by-room totals and status, and export a CSV.
@@ -71,6 +71,7 @@ erDiagram
         bigint id PK
         bigint room_id FK
         string name
+        string id_number UK
         date move_in_date
         datetime left_at
     }
