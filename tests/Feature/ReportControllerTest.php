@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Room;
 use App\Models\User;
@@ -21,12 +22,15 @@ class ReportControllerTest extends TestCase
         Room::factory()->create(['room_number' => 3, 'monthly_rent' => 6000, 'due_day' => 20]);
         Payment::factory()->for($paid)->create(['amount_paid' => 8500, 'period_covered' => '2026-12']);
         Payment::factory()->for($partial)->create(['amount_paid' => 3000, 'period_covered' => '2026-12']);
+        Expense::factory()->create(['amount' => 2500, 'expense_date' => '2026-12-09']);
 
         $this->actingAs(User::factory()->create())->get('/reports/monthly?period=2026-12')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('MonthlyReport')
             ->where('summary.expected', 23000)
             ->where('summary.collected', 11500)
             ->where('summary.outstanding', 11500)
+            ->where('summary.expenses', 2500)
+            ->where('summary.net', 9000)
             ->where('summary.paid', 1)
             ->where('summary.partial', 1)
             ->where('summary.overdue', 0)
@@ -57,7 +61,7 @@ class ReportControllerTest extends TestCase
 
         $response->assertOk();
         $response->assertDownload('rent-report-2026-12.csv');
-        $response->assertStreamedContent("\xEF\xBB\xBF\"Monthly rent report\",2026-12\nRoom,Tenant,\"Expected (KSh)\",\"Collected (KSh)\",\"Balance (KSh)\",Status,\"Due date\"\n1,Unassigned,8500,0,8500,unpaid,2026-12-05\n\nTotal,,8500,0,8500\n");
+        $response->assertStreamedContent("\xEF\xBB\xBF\"Monthly rent report\",2026-12\nRoom,Tenant,\"Expected (KSh)\",\"Collected (KSh)\",\"Balance (KSh)\",Status,\"Due date\"\n1,Unassigned,8500,0,8500,unpaid,2026-12-05\n\nTotal,,8500,0,8500\n\"Expenses (KSh)\",0\n\"Net after expenses (KSh)\",0\n");
         $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $response->assertHeader('content-disposition', 'attachment; filename=rent-report-2026-12.csv');
     }

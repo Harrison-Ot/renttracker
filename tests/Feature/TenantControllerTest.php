@@ -22,10 +22,14 @@ class TenantControllerTest extends TestCase
             'id_number' => '12345678',
             'phone' => '+254700123456',
             'move_in_date' => '2026-11-01',
+            'deposit_amount' => 6000,
+            'deposit_paid_at' => '2026-10-30',
+            'deposit_method' => 'mpesa',
         ]);
 
         $response->assertRedirect();
-        $this->assertDatabaseHas('tenants', ['room_id' => $room->id, 'name' => 'Amina Wanjiku', 'id_number' => '12345678']);
+        $this->assertDatabaseHas('tenants', ['room_id' => $room->id, 'name' => 'Amina Wanjiku', 'id_number' => '12345678', 'deposit_amount' => 6000, 'deposit_method' => 'mpesa']);
+        $this->assertSame('2026-10-30', Tenant::firstOrFail()->deposit_paid_at->toDateString());
         $this->assertDatabaseHas('rooms', ['id' => $room->id, 'occupied' => true]);
     }
 
@@ -90,5 +94,39 @@ class TenantControllerTest extends TestCase
         ])->assertSessionHasErrors('id_number');
 
         $this->assertDatabaseCount('tenants', 1);
+    }
+
+    public function test_move_in_is_rejected_when_deposit_is_not_one_month_of_rent(): void
+    {
+        $room = Room::factory()->create(['monthly_rent' => 6000]);
+
+        $this->actingAs(User::factory()->create())->from('/tenants')->post('/tenants', [
+            'room_id' => $room->id,
+            'name' => 'Amina Wanjiku',
+            'id_number' => '12345678',
+            'move_in_date' => '2026-12-10',
+            'deposit_amount' => 5000,
+            'deposit_paid_at' => '2026-12-09',
+            'deposit_method' => 'cash',
+        ])->assertSessionHasErrors('deposit_amount');
+
+        $this->assertDatabaseCount('tenants', 0);
+    }
+
+    public function test_move_in_is_rejected_when_deposit_was_paid_after_move_in(): void
+    {
+        $room = Room::factory()->create(['monthly_rent' => 6000]);
+
+        $this->actingAs(User::factory()->create())->from('/tenants')->post('/tenants', [
+            'room_id' => $room->id,
+            'name' => 'Amina Wanjiku',
+            'id_number' => '12345678',
+            'move_in_date' => '2026-12-10',
+            'deposit_amount' => 6000,
+            'deposit_paid_at' => '2026-12-11',
+            'deposit_method' => 'cash',
+        ])->assertSessionHasErrors('deposit_paid_at');
+
+        $this->assertDatabaseCount('tenants', 0);
     }
 }
