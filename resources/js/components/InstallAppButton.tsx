@@ -47,7 +47,7 @@ export default function InstallAppButton() {
         setInstallPrompt(null);
     }
 
-    return <button type="button" className="install-app-button" onClick={installApp} disabled={installed}>
-        <Download size={15} /> {installed ? 'App installed' : 'Download app'}
+    return <button type="button" className="install-app-button" onClick={installApp} disabled={installed} aria-label={installed ? 'App installed' : 'Download app'}>
+        <Download size={15} /> <span>{installed ? 'App installed' : 'Download app'}</span>
     </button>;
 }
