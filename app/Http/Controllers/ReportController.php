@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Expense;
 use App\Models\Room;
+use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -47,13 +48,14 @@ class ReportController extends Controller
             fputcsv($output, []);
             fputcsv($output, ['Total', '', $report['summary']['expected'], $report['summary']['collected'], $report['summary']['outstanding']]);
             fputcsv($output, ['Expenses (KSh)', $report['summary']['expenses']]);
+            fputcsv($output, ['Deposits received (KSh)', $report['summary']['deposits_received']]);
             fputcsv($output, ['Net after expenses (KSh)', $report['summary']['net']]);
             fclose($output);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
-     * @return array{summary: array{expected: float, collected: float, outstanding: float, expenses: float, net: float, paid: int, partial: int, overdue: int}, rooms: Collection<int, array<string, mixed>>}
+     * @return array{summary: array{expected: float, collected: float, outstanding: float, expenses: float, net: float, deposits_received: float, paid: int, partial: int, overdue: int}, rooms: Collection<int, array<string, mixed>>}
      */
     private function reportFor(string $period): array
     {
@@ -86,6 +88,7 @@ class ReportController extends Controller
             ];
         });
         $expenses = (float) Expense::whereBetween('expense_date', [$periodDate->copy()->startOfMonth()->toDateString(), $periodDate->copy()->endOfMonth()->toDateString()])->sum('amount');
+        $depositsReceived = (float) Tenant::whereBetween('deposit_paid_at', [$periodDate->copy()->startOfMonth()->toDateString(), $periodDate->copy()->endOfMonth()->toDateString()])->sum('deposit_amount');
         $collected = (float) $rows->sum('collected');
 
         return [
@@ -95,6 +98,7 @@ class ReportController extends Controller
                 'outstanding' => (float) $rows->sum('balance'),
                 'expenses' => $expenses,
                 'net' => $collected - $expenses,
+                'deposits_received' => $depositsReceived,
                 'paid' => $rows->where('status', 'paid')->count(),
                 'partial' => $rows->where('status', 'partial')->count(),
                 'overdue' => $rows->where('status', 'overdue')->count(),
