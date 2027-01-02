@@ -14,3 +14,5 @@
 @media(max-width:1100px){.dashboard-metrics,.report-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.dashboard-metrics,.report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.expense-total{margin-left:auto}}
 .install-app-button{display:flex;align-items:center;gap:9px;width:100%;margin:4px 0 10px;padding:10px 11px;border:1px solid #dce8d8;border-radius:6px;background:#f4f8f1;color:#175c28;font-size:10px;font-weight:700;text-align:left;cursor:pointer}.install-app-button:hover{background:#eaf3e6}.install-app-button:disabled{color:#768574;cursor:default}
+
+@media(max-width:800px){.install-app-button{width:auto;padding:10px;justify-content:center}.install-app-button span{display:none}}
